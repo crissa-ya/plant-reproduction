@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Plant Reproduction Simulation</title>
+
+<style>
+    body {
+        font-family: 'Segoe UI', Arial, sans-serif;
+        background: #e3f2fd;
+        text-align: center;
+        margin: 0;
+        padding: 20px;
+        user-select: none;
+    }
+
+    h1, h2 { color: #1565c0; }
+
+    .stage { display: none; }
+    .active { display: block; animation: fadeIn 0.5s; }
+    
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .message {
+        font-weight: bold;
+        margin-top: 15px;
+        min-height: 20px;
+        color: #333;
+    }
+
+    button {
+        padding: 10px 20px;
+        margin: 10px;
+        background: #2e7d32;
+        color: white;
+        border: none;
+        border-radius: 25px;
+        cursor: pointer;
+        font-size: 16px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    }
+    button:hover { background: #1b5e20; transform: scale(1.05); }
+
+    /* ================= FLOWER STYLES ================= */
+    .flower {
+        position: relative;
+        width: 300px;
+        height: 320px;
+        margin: 0 auto;
+        display: inline-block;
+    }
+
+    .stem {
+        position: absolute;
+        bottom: 0; left: 145px;
+        width: 10px; height: 150px;
+        background: #558b2f;
+        z-index: 0;
+        border-radius: 5px;
+    }
+
+    .petal {
+        position: absolute;
+        width: 80px; height: 120px;
+        background: linear-gradient(to top, #e91e63, #f8bbd0);
+        border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+        top: 60px; left: 110px;
+        transform-origin: bottom center;
+        z-index: 1;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        cursor: grab;
+    }
+
+    .p1 { transform: rotate(-60deg) translateY(-10px); }
+    .p2 { transform: rotate(-30deg) translateY(-20px); }
+    .p3 { transform: rotate(0deg) translateY(-25px); z-index: 0; }
+    .p4 { transform: rotate(30deg) translateY(-20px); }
+    .p5 { transform: rotate(60deg) translateY(-10px); }
+
+    .center-part {
+        position: absolute;
+        bottom: 140px; left: 115px;
+        width: 70px; height: 120px;
+        z-index: 10;
+    }
+
+    .anther {
+        width: 16px; height: 25px;
+        background: #ffb300;
+        border: 1px solid #ff6f00;
+        border-radius: 10px;
+        position: absolute; top: 30px; left: 55px;
+        cursor: pointer; z-index: 12;
+    }
+    .anther::after {
+        content: ''; position: absolute; width: 2px; height: 60px;
+        background: #cddc39; bottom: -60px; left: 6px;
+    }
+
+    .stigma {
+        width: 30px; height: 20px;
+        background: #8e24aa; border-radius: 50%;
+        position: absolute; top: 10px; left: 20px;
+        cursor: pointer; z-index: 12;
+    }
+
+    .style-neck {
+        position: absolute; width: 10px; height: 60px;
+        background: #a5d6a7; top: 25px; left: 30px; z-index: 11;
+    }
+
+    .ovary {
+        width: 40px; height: 40px;
+        background: #43a047; border-radius: 50%;
+        position: absolute; top: 80px; left: 15px;
+        cursor: pointer; z-index: 12;
+    }
+
+    .correct {
+        filter: drop-shadow(0 0 10px #00e676);
+        transform: scale(1.1); transition: transform 0.2s;
+    }
+
+    /* ===== POLLEN & TUBE ===== */
+    .pollen {
+        width: 18px; height: 18px;
+        background: #ffd600; border: 2px solid #fff;
+        border-radius: 50%; position: absolute;
+        top: 175px; left: 175px;
+        cursor: grab; z-index: 20;
+        box-shadow: 0 0 5px orange;
+    }
+
+    .tube {
+        position: absolute; width: 6px; height: 0;
+        background: #ef6c00; top: 0; left: 2px;
+        transition: height 2s ease;
+    }
+    .grow { height: 60px; }
+
+    /* ===== CUTE BEE ===== */
+    .bee {
+        position: relative;
+        width: 120px; height: 100px;
+        margin: 10px auto;
+        transition: transform 3s ease-in-out;
+        z-index: 50; left: 50px; 
+    }
+
+    .b-body {
+        position: absolute; width: 70px; height: 60px;
+        background: #FFD93D; border-radius: 50%; border: 3px solid #333;
+        top: 30px; left: 20px; z-index: 2; overflow: hidden;
+    }
+    .b-stripe { width: 100%; height: 12px; background: #333; margin-top: 10px; }
+    
+    .b-head {
+        position: absolute; width: 45px; height: 45px;
+        background: #FFD93D; border-radius: 50%; border: 3px solid #333;
+        top: 20px; left: 65px; z-index: 3;
+    }
+    .b-eye {
+        width: 8px; height: 12px; background: white; border-radius: 50%;
+        position: absolute; top: 12px; right: 10px; border: 1px solid #333;
+    }
+    .b-eye::after {
+        content:''; width:4px; height:4px; background:black; border-radius:50%; position:absolute; top:4px; right:1px;
+    }
+    
+    .b-wing {
+        position: absolute; width: 40px; height: 50px;
+        background: rgba(255,255,255,0.8); border: 2px solid #333;
+        border-radius: 50% 50% 50% 0; top: 0; left: 30px;
+        transform-origin: bottom left; animation: flutter 0.1s infinite alternate;
+        z-index: 4;
+    }
+    .b-wing.right { left: 45px; animation-delay: 0.05s; }
+    @keyframes flutter { 0% { transform: rotate(10deg); } 100% { transform: rotate(-10deg); } }
+
+    .b-stinger {
+        position: absolute; width: 0; height: 0;
+        border-top: 10px solid transparent; border-bottom: 10px solid transparent;
+        border-left: 20px solid #333; top: 50px; left: 0px;
+    }
+    .fly-away { transform: translate(600px, -400px) rotate(20deg); }
+
+    /* ===== REALISTIC FRUIT (Stage 5) ===== */
+    .fruit-container {
+        position: relative;
+        width: 300px;
+        height: 300px;
+        margin: 20px auto;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .apple-slice {
+        position: relative;
+        width: 180px;
+        height: 170px;
+        background: radial-gradient(circle at 30% 30%, #fffbe0, #f0e6c0); /* Flesh */
+        border-radius: 48% 48% 42% 42%;
+        border: 4px solid #d32f2f; /* Skin */
+        box-shadow: 
+            inset 0 0 20px rgba(0,0,0,0.1),
+            5px 10px 15px rgba(0,0,0,0.15);
+        animation: swellUp 1s ease-out;
+    }
+
+    /* The "Dimple" at the top of an apple */
+    .apple-slice::before {
+        content: '';
+        position: absolute;
+        top: -5px; left: 50%;
+        transform: translateX(-50%);
+        width: 40px; height: 20px;
+        background: #e3f2fd; /* Match background to "cut" the shape */
+        border-radius: 50%;
+        z-index: 2;
+    }
+    /* Fix the border for the dimple */
+    .apple-dimple-fix {
+        position: absolute;
+        top: -8px; left: 50%;
+        transform: translateX(-50%);
+        width: 44px; height: 22px;
+        background: transparent;
+        border-bottom: 4px solid #d32f2f;
+        border-radius: 50%;
+        z-index: 3;
+    }
+
+    .stem-fruit {
+        position: absolute;
+        top: -35px; left: 50%;
+        width: 8px; height: 40px;
+        background: #5d4037;
+        border-radius: 4px;
+        transform: rotate(-10deg);
+        z-index: 0;
+    }
+    .leaf-fruit {
+        position: absolute;
+        top: -30px; left: 60%;
+        width: 40px; height: 20px;
+        background: #4caf50;
+        border-radius: 0 50% 0 50%;
+        transform: rotate(-20deg);
+        z-index: 1;
+    }
+
+    /* The Core */
+    .core {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 70px; height: 90px;
+        /* faint outline of core */
+        border: 1px dashed rgba(160, 82, 45, 0.3); 
+        border-radius: 40%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    /* Real Seeds */
+    .real-seed {
+        position: absolute;
+        width: 12px; height: 20px;
+        background: linear-gradient(to bottom right, #3e2723, #5d4037);
+        border-radius: 50% 50% 20% 20%; /* Teardrop */
+    }
+    .s1 { transform: translate(-10px, -10px) rotate(-15deg); }
+    .s2 { transform: translate(10px, -5px) rotate(15deg); }
+    .s3 { transform: translate(0px, 15px) rotate(0deg); }
+
+    /* Withered parts at bottom */
+    .withered-remains {
+        position: absolute;
+        bottom: -10px; left: 50%;
+        transform: translateX(-50%);
+        width: 20px; height: 10px;
+        background: #5d4037;
+        border-radius: 0 0 5px 5px;
+    }
+
+    @keyframes swellUp {
+        0% { transform: scale(0.1); opacity: 0; }
+        60% { transform: scale(1.1); }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    .bloom .petal {
+        filter: brightness(1.2);
+        transform: scale(1.1) rotate(var(--r, 0deg));
+        transition: transform 0.5s;
+    }
+</style>
+</head>
+
+<body>
+
+<h1>🌺 Plant Reproduction Simulation</h1>
+
+<div class="stage active" id="stage1">
+    <h2>Stage 1: Getting to Know the Plant</h2>
+    <p id="q1"></p>
+
+    <div class="flower">
+        <div class="stem"></div>
+        <div class="petal p1"></div><div class="petal p2"></div>
+        <div class="petal p3"></div><div class="petal p4"></div><div class="petal p5"></div>
+
+        <div class="center-part">
+            <div class="stigma" onclick="checkPart('stigma')"></div>
+            <div class="style-neck"></div>
+            <div class="ovary" onclick="checkPart('ovary')"></div>
+            <div class="anther" onclick="checkPart('anther')"></div>
+        </div>
+    </div>
+
+    <p class="message" id="msg1"></p>
+    <button onclick="nextQ()">Next</button>
+</div>
+
+<div class="stage" id="stage2">
+    <h2>Stage 2: Picking Up the Pollen</h2>
+    <p>Drag the Pollen (yellow dot) to the Bee!</p>
+
+    <div class="flower">
+        <div class="stem"></div>
+        <div class="petal p1" draggable="true" data-type="wrong"></div>
+        <div class="petal p2" draggable="true" data-type="wrong"></div>
+        <div class="petal p3" draggable="true" data-type="wrong"></div>
+        <div class="petal p4" draggable="true" data-type="wrong"></div>
+        <div class="petal p5" draggable="true" data-type="wrong"></div>
+
+        <div class="center-part">
+            <div class="stigma" draggable="true" data-type="wrong"></div>
+            <div class="style-neck"></div>
+            <div class="ovary" draggable="true" data-type="wrong"></div>
+            <div class="anther" draggable="true" data-type="wrong"></div>
+        </div>
+
+        <div class="pollen" draggable="true" data-type="pollen"></div>
+    </div>
+
+    <div class="bee" id="bee" ondragover="allowDrop(event)" ondrop="dropBee(event)">
+        <div class="b-wing left"></div>
+        <div class="b-wing right"></div>
+        <div class="b-stinger"></div>
+        <div class="b-body">
+            <div class="b-stripe" style="margin-top:10px;"></div>
+            <div class="b-stripe" style="margin-top:25px;"></div>
+        </div>
+        <div class="b-head">
+            <div class="b-eye"></div>
+        </div>
+    </div>
+
+    <p class="message" id="msg2"></p>
+    <button onclick="goStage3()">Next Stage</button>
+</div>
+
+<div class="stage" id="stage3">
+    <h2>Stage 3: Pollination Process</h2>
+    <p>Select pollination type, then drag the pollen to the stigma.</p>
+    <button onclick="selfPollination()">Self-Pollination</button>
+    <button onclick="crossPollination()">Cross-Pollination</button>
+
+    <div id="flowersArea"></div>
+    <p class="message" id="msg3"></p>
+    <button onclick="goStage4()">Next Stage</button>
+</div>
+
+<div class="stage" id="stage4">
+    <h2>Stage 4: Fertilization</h2>
+    <p>Tap the ovary (green base) to continue fertilization.</p>
+
+    <div class="flower" onclick="wrongTap()">
+        <div class="stem"></div>
+        <div class="petal p1"></div><div class="petal p2"></div>
+        <div class="petal p3"></div><div class="petal p4"></div><div class="petal p5"></div>
+
+        <div class="center-part">
+            <div class="stigma"></div>
+            <div class="style-neck">
+                <div class="tube" id="tube"></div>
+            </div>
+            <div class="ovary" onclick="startFertilization(event)"></div>
+        </div>
+    </div>
+
+    <p class="message" id="msg4"></p>
+    <button onclick="goStage5()">Next Stage</button>
+</div>
+
+<div class="stage" id="stage5">
+    <h2>Stage 5: Seed Formation</h2>
+    <p>The petals wither away, and the ovary swells into a fruit to protect the seeds!</p>
+
+    <div class="fruit-container">
+        <div class="stem-fruit"></div>
+        <div class="leaf-fruit"></div>
+        
+        <div class="apple-slice">
+            <div class="apple-dimple-fix"></div>
+            
+            <div class="core">
+                <div class="real-seed s1"></div>
+                <div class="real-seed s2"></div>
+                <div class="real-seed s3"></div>
+            </div>
+            
+            <div class="withered-remains"></div>
+        </div>
+    </div>
+
+    <p class="message">
+    Great job! You completed plant reproduction.
+    </p>
+
+    <p><strong>Total Correct:</strong> <span id="correctCount"></span></p>
+    <p><strong>Total Wrong:</strong> <span id="wrongCount"></span></p>
+
+    <button onclick="location.reload()">Try Again</button>
+</div>
+
+<script>
+let correct = 0;
+let wrong = 0;
+let clickedStage1 = {};
+let fertilized = false;
+
+/* ===== STAGE 1 ===== */
+const qs = [
+    {q:"Where is the anther?", a:"anther"},
+    {q:"Where is the stigma?", a:"stigma"},
+    {q:"Where is the ovary?", a:"ovary"}
+];
+let qi=0;
+document.getElementById("q1").innerText = qs[0].q;
+
+function checkPart(p){
+    if(clickedStage1[p]) return; 
+    document.querySelectorAll(".anther,.stigma,.ovary")
+        .forEach(e=>e.classList.remove("correct"));
+
+    if(p===qs[qi].a){
+        document.querySelector("."+p).classList.add("correct");
+        document.getElementById("msg1").innerText="Correct! This is the "+p+".";
+        correct++;
+    } else {
+        document.getElementById("msg1").innerText="Incorrect. Try again.";
+        wrong++;
+    }
+    clickedStage1[p]=true;
+}
+
+function nextQ(){
+    qi++;
+    document.getElementById("msg1").innerText="";
+    if(qi<qs.length){
+        document.getElementById("q1").innerText=qs[qi].q;
+    } else {
+        document.getElementById("stage1").classList.remove("active");
+        document.getElementById("stage2").classList.add("active");
+    }
+}
+
+/* ===== STAGE 2 ===== */
+let dragged="";
+document.querySelectorAll("[draggable=true]").forEach(e=>{
+    e.addEventListener("dragstart",ev=>{
+        dragged=ev.target.dataset.type;
+        ev.target.style.opacity = '0.5';
+    });
+    e.addEventListener("dragend",ev=>{
+        ev.target.style.opacity = '1';
+    });
+});
+
+function allowDrop(e){e.preventDefault();}
+
+function dropBee(e){
+    e.preventDefault();
+    const bee = document.getElementById("bee");
+    if(dragged==="pollen"){
+        if(!bee.classList.contains("picked")) { 
+            correct++;
+            bee.classList.add("picked");
+            document.querySelector("#stage2 .pollen").style.display = 'none';
+        }
+        document.getElementById("msg2").innerText="Correct! You picked up the pollen.";
+        bee.classList.add("fly-away");
+    } else {
+        wrong++;
+        document.getElementById("msg2").innerText="Incorrect. The pollen is found in the anther.";
+    }
+}
+
+function goStage3(){
+    document.getElementById("stage2").classList.remove("active");
+    document.getElementById("stage3").classList.add("active");
+}
+
+/* ===== STAGE 3 ===== */
+function makeFlower(id){
+    return `
+    <div class="flower" id="${id}">
+        <div class="stem"></div>
+        <div class="petal p1"></div><div class="petal p2"></div>
+        <div class="petal p3"></div><div class="petal p4"></div><div class="petal p5"></div>
+        <div class="center-part">
+            <div class="stigma" ondragover="allowDrop(event)" ondrop="pollinate(event,'${id}')"></div>
+            <div class="style-neck"></div>
+            <div class="ovary"></div>
+            <div class="anther"></div>
+        </div>
+        <div class="pollen" draggable="true" data-type="pollen" ondragstart="dragged='pollen'"></div>
+    </div>`;
+}
+
+function selfPollination(){
+    document.getElementById("flowersArea").innerHTML = makeFlower("f1");
+}
+
+function crossPollination(){
+    document.getElementById("flowersArea").innerHTML = makeFlower("f1") + makeFlower("f2");
+}
+
+function pollinate(e,id){
+    e.preventDefault();
+    let flower = document.getElementById(id);
+    if(flower.classList.contains("bloom")) return; 
+    
+    if(dragged==="pollen"){
+        flower.classList.add("bloom");
+        document.getElementById("msg3").innerText="Correct! Pollination was successful.";
+        correct++;
+        let p = flower.querySelector(".pollen");
+        if(p) p.style.display="none";
+    } else {
+        document.getElementById("msg3").innerText="Incorrect. Place the pollen on the stigma.";
+        wrong++;
+    }
+}
+
+function goStage4(){
+    document.getElementById("stage3").classList.remove("active");
+    document.getElementById("stage4").classList.add("active");
+}
+
+/* ===== STAGE 4 ===== */
+function startFertilization(e){
+ e.stopPropagation();
+ if(fertilized) return; 
+ document.getElementById("tube").classList.add("grow");
+ document.getElementById("msg4").innerText="Correct! Fertilization has started.";
+ correct++;
+ fertilized = true;
+}
+function wrongTap(){
+ wrong++;
+ document.getElementById("msg4").innerText="Incorrect. Tap the ovary to continue.";
+}
+
+function goStage5(){
+ document.getElementById("stage4").classList.remove("active");
+ document.getElementById("stage5").classList.add("active");
+ document.getElementById("correctCount").innerText = correct;
+ document.getElementById("wrongCount").innerText = wrong;
+}
+
+</script>
+
+</body>
+</html>
